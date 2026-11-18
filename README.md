@@ -8,5 +8,5 @@ Live SSE push updates to diq-web, email notifications, and SLA alerts
 ## Verify
 
 ```powershell
-.\mvnw.cmd verify
+.\gradlew.bat check
 ```

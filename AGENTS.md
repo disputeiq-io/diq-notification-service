@@ -5,6 +5,6 @@
 - **Backing Store**: Redis fan-out
 - **Publishes**: None
 - **Consumes**: dispute.*, ai.*, knowledge.source.ingested.v1
-- **Verification**: `.\mvnw.cmd verify`
+- **Verification**: `.\gradlew.bat check`
 
 Follow `.agents/skills/disputeiq-engineering/SKILL.md`.
