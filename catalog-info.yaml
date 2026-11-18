@@ -1,0 +1,10 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: diq-notification-service
+  description: Live SSE push updates to diq-web, email notifications, and SLA alerts
+spec:
+  type: service
+  lifecycle: experimental
+  owner: platform-team
+  system: disputeiq
