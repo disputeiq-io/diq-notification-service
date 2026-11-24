@@ -4,6 +4,7 @@ import io.disputeiq.notification.application.NotificationStreamUseCase;
 import io.disputeiq.notification.domain.TimelineEvent;
 import io.disputeiq.platform.tenancy.TenantId;
 import java.io.IOException;
+import java.time.Instant;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
@@ -40,13 +41,14 @@ public class SseNotificationBroadcaster {
                 continue;
             }
             try {
+                SseTimelinePayload payload = SseTimelinePayload.fromDomain(event);
                 subscription
                         .emitter()
                         .send(
                                 SseEmitter.event()
                                         .id(event.eventId())
                                         .name(event.topic())
-                                        .data(event));
+                                        .data(payload));
             } catch (IOException | IllegalStateException ex) {
                 subscriptions.remove(subscription);
             }
@@ -78,6 +80,29 @@ public class SseNotificationBroadcaster {
             return false;
         }
         return subscription.caseId() == null || subscription.caseId().equals(event.caseId());
+    }
+
+    private record SseTimelinePayload(
+            String eventId,
+            UUID tenantId,
+            UUID caseId,
+            String topic,
+            String summary,
+            String payloadJson,
+            Instant occurredAt,
+            Instant ingestedAt) {
+
+        private static SseTimelinePayload fromDomain(TimelineEvent event) {
+            return new SseTimelinePayload(
+                    event.eventId(),
+                    event.tenantId().value(),
+                    event.caseId(),
+                    event.topic(),
+                    event.summary(),
+                    event.payloadJson(),
+                    event.occurredAt(),
+                    event.ingestedAt());
+        }
     }
 
     private record Subscription(TenantId tenantId, UUID caseId, SseEmitter emitter) {}
