@@ -6,6 +6,14 @@ spring:
       enabled: true
   lifecycle:
     timeout-per-shutdown-phase: 20s
+  kafka:
+    bootstrap-servers: ${SPRING_KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      auto-offset-reset: earliest
+    listener:
+      auto-startup: false
+    admin:
+      auto-create: false
 
 server:
   port: 8086
@@ -27,5 +35,7 @@ management:
         include: health,info,prometheus
 
 diq:
+  kafka:
+    enabled: ${DIQ_KAFKA_ENABLED:false}
   service:
     environment: local
