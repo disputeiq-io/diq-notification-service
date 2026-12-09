@@ -13,7 +13,7 @@ Event-driven notification microservice delivering live Server-Sent Events (SSE) 
 
 ## Kafka Event Consumption & DLQ Handling
 
-- **Opt-in Listener Activation**: Controlled by `diq.kafka.enabled` (`DIQ_KAFKA_ENABLED`, default `false`) alongside `spring.kafka.listener.auto-startup=false` and `spring.kafka.admin.auto-create=false` so tests and local runs start without requiring a Kafka broker.
+- **Opt-in Listener Activation**: Controlled by `diq.kafka.enabled` (`DIQ_KAFKA_ENABLED`, default `false`), with `spring.kafka.listener.auto-startup` defaulting to `${DIQ_KAFKA_ENABLED:false}` (overrideable via `SPRING_KAFKA_LISTENER_AUTO_STARTUP`) and `spring.kafka.admin.auto-create=false` so tests and local runs start without requiring a Kafka broker while Kubernetes (`DIQ_KAFKA_ENABLED=true`) starts the listener automatically.
 - **Topics & Consumer Group**: `DisputeKafkaEventConsumer` (`groupId: diq-notification-service`) consumes `dispute.case.filed.v1` and `dispute.case.state-changed.v1` from `SPRING_KAFKA_BOOTSTRAP_SERVERS` (`localhost:9092` by default, `auto-offset-reset: earliest`).
 - **Tenant Isolation & CloudEvents Headers**: Reads `ce_tenantid`, `ce_id`, `ce_type`, and `ce_time`. Records missing or carrying an invalid UUID `ce_tenantid` are logged and skipped without mutating any tenant timeline or DLQ.
 - **Deduplication & Fan-out**: Valid records bind `TenantContext.runWith(tenantId, ...)`, deduplicate `ce_id` via `InboxDeduplicator`, materialize timeline entries for `GET /api/v1/notifications/timeline`, and broadcast live frames over `SseNotificationBroadcaster`.

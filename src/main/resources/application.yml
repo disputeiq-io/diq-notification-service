@@ -11,7 +11,7 @@ spring:
     consumer:
       auto-offset-reset: earliest
     listener:
-      auto-startup: false
+      auto-startup: ${SPRING_KAFKA_LISTENER_AUTO_STARTUP:${DIQ_KAFKA_ENABLED:false}}
     admin:
       auto-create: false
 

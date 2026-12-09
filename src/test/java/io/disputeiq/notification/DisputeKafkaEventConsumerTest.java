@@ -31,9 +31,12 @@ import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.autoconfigure.jackson.JacksonAutoConfiguration;
 import org.springframework.boot.autoconfigure.kafka.KafkaAutoConfiguration;
+import org.springframework.boot.autoconfigure.kafka.KafkaProperties;
+import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.kafka.config.KafkaListenerEndpointRegistry;
+import org.springframework.kafka.listener.MessageListenerContainer;
 
 class DisputeKafkaEventConsumerTest {
 
@@ -325,6 +328,46 @@ class DisputeKafkaEventConsumerTest {
         assertThat(listener.topics())
                 .containsExactlyInAnyOrder(
                         TopicNames.DISPUTE_CASE_FILED_V1, TopicNames.DISPUTE_CASE_STATE_CHANGED_V1);
+    }
+
+    @Test
+    void listenerAutoStartupFollowsDiqKafkaEnabledWithoutManualOverride() {
+        ApplicationContextRunner runner =
+                new ApplicationContextRunner()
+                        .withInitializer(new ConfigDataApplicationContextInitializer())
+                        .withConfiguration(
+                                AutoConfigurations.of(
+                                        JacksonAutoConfiguration.class,
+                                        KafkaAutoConfiguration.class))
+                        .withBean(Clock.class, Clock::systemUTC)
+                        .withUserConfiguration(
+                                NotificationConfig.class,
+                                KafkaConsumerConfig.class,
+                                DisputeKafkaEventConsumer.class);
+
+        runner.run(
+                context -> {
+                    KafkaProperties kafkaProperties = context.getBean(KafkaProperties.class);
+                    assertThat(kafkaProperties.getListener().isAutoStartup()).isFalse();
+                    KafkaListenerEndpointRegistry registry =
+                            context.getBean(KafkaListenerEndpointRegistry.class);
+                    assertThat(registry.getListenerContainers()).isEmpty();
+                });
+
+        runner.withPropertyValues("DIQ_KAFKA_ENABLED=true")
+                .run(
+                        context -> {
+                            KafkaProperties kafkaProperties =
+                                    context.getBean(KafkaProperties.class);
+                            assertThat(kafkaProperties.getListener().isAutoStartup()).isTrue();
+                            KafkaListenerEndpointRegistry registry =
+                                    context.getBean(KafkaListenerEndpointRegistry.class);
+                            assertThat(registry.getListenerContainers()).hasSize(1);
+                            MessageListenerContainer container =
+                                    registry.getListenerContainers().iterator().next();
+                            assertThat(container.isAutoStartup()).isTrue();
+                            container.stop();
+                        });
     }
 
     private static ConsumerRecord<String, String> buildRecord(
